@@ -1,0 +1,6 @@
+model_label,accuracy,macro_f1,fit_seconds
+Logistic regression,0.9549,0.9546,153.95
+SVM (RBF),0.9549,0.954,31.8
+Random forest,0.9267,0.9249,44.58
+k-NN,0.8863,0.883,0.66
+Gaussian naive Bayes,0.7703,0.7672,1.03
