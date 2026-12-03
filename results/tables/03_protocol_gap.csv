@@ -1,0 +1,6 @@
+model,accuracy_random_cv,accuracy_grouped_cv,gap_points
+knn,0.9582,0.8699,8.8366
+svc,0.9871,0.9241,6.3024
+random_forest,0.9814,0.9188,6.2581
+naive_bayes,0.7289,0.6777,5.1193
+logreg,0.9844,0.9345,4.9887

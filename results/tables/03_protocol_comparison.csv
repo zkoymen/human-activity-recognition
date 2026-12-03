@@ -1,0 +1,11 @@
+model,model_label,protocol,protocol_label,accuracy_mean,accuracy_std,macro_f1_mean,macro_f1_std,fit_seconds
+logreg,Logistic regression,random_cv,Random 5-fold CV (subjects mixed),0.9844,0.0024,0.9854,0.0022,116.2594
+logreg,Logistic regression,grouped_cv,Grouped 5-fold CV (unseen subjects),0.9345,0.0391,0.9335,0.0419,100.4697
+random_forest,Random forest,random_cv,Random 5-fold CV (subjects mixed),0.9814,0.0013,0.9815,0.0013,167.5075
+random_forest,Random forest,grouped_cv,Grouped 5-fold CV (unseen subjects),0.9188,0.045,0.9178,0.0462,199.9748
+svc,SVM (RBF),random_cv,Random 5-fold CV (subjects mixed),0.9871,0.0036,0.9879,0.0034,40.7063
+svc,SVM (RBF),grouped_cv,Grouped 5-fold CV (unseen subjects),0.9241,0.0374,0.9228,0.0409,26.7968
+knn,k-NN,random_cv,Random 5-fold CV (subjects mixed),0.9582,0.0058,0.9598,0.0059,1.1399
+knn,k-NN,grouped_cv,Grouped 5-fold CV (unseen subjects),0.8699,0.0248,0.868,0.0272,1.2389
+naive_bayes,Gaussian naive Bayes,random_cv,Random 5-fold CV (subjects mixed),0.7289,0.0455,0.7336,0.0394,1.8113
+naive_bayes,Gaussian naive Bayes,grouped_cv,Grouped 5-fold CV (unseen subjects),0.6777,0.08,0.6717,0.0776,1.6906
