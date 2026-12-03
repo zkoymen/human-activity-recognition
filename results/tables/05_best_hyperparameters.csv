@@ -1,0 +1,6 @@
+model,C,max_features,min_samples_leaf,n_estimators,gamma,n_neighbors,weights,var_smoothing
+logreg,0.1,,,,,,,
+random_forest,,sqrt,2.0,300.0,,,,
+svc,10.0,,,,scale,,,
+knn,,,,,,15.0,distance,
+naive_bayes,,,,,,,,0.0
