@@ -1,0 +1,13 @@
+metric,value
+windows_train,7352.0
+windows_test,2947.0
+windows_total,10299.0
+features,561.0
+subjects_train,21.0
+subjects_test,9.0
+classes,6.0
+missing_values,0.0
+constant_features,0.0
+duplicate_feature_names,84.0
+identical_feature_pairs,21.0
+majority_baseline,0.1914

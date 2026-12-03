@@ -1,0 +1,11 @@
+check,value
+features,561.0
+features_with_outliers_beyond_5sd,299.0
+total_outlier_values,7418.0
+share_of_values_beyond_5sd,0.0018
+pairs_above_0.95,2281.0
+pairs_above_0.99,207.0
+features_after_correlation_pruning,276.0
+features_after_correlation_pruning_0.99,445.0
+feature_min,-1.0
+feature_max,1.0
