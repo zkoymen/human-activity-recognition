@@ -1,0 +1,48 @@
+# Ignores for the human activity recognition project.
+
+# Local working notes, team briefs and risk registers. Kept on the authors'
+# machines only; the public repository ships code, results and figures.
+docs/
+.scratch/
+proposal/
+
+# Cover-page metadata (student names, numbers, institution) and the built report.
+# The generator falls back to meta.example.json, so the code stays runnable.
+report/meta.json
+report/*.docx
+report/*.pdf
+
+# The dataset is downloaded separately (see README, "Getting the data").
+# 270 MB of signal files, so it never enters version control.
+data/*
+!data/.gitkeep
+
+# Fitted estimators and per-row predictions are large binaries that are rebuilt
+# by `python run.py all`; the small CSV tables and figures below them are kept.
+results/models/
+results/cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Office / LaTeX scratch files
+~$*
+*.aux
+*.out
+*.toc
