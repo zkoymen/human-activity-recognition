@@ -1,0 +1,12 @@
+setting,n_features,accuracy,delta_vs_all
+all features,561,0.9549,0.0
+without time domain,296,0.9372,-0.0176
+without frequency domain,272,0.9552,0.0003
+without accelerometer,216,0.9006,-0.0543
+without gyroscope,348,0.9131,-0.0417
+without gravity,501,0.9216,-0.0333
+without jerk,348,0.9525,-0.0024
+without magnitude,444,0.9491,-0.0058
+without angle,554,0.9555,0.0007
+time domain only,265,0.9566,0.0017
+frequency domain only,289,0.8707,-0.0842

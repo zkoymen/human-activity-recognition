@@ -1,0 +1,6 @@
+setting,n_features,accuracy,share_of_features
+all features,561,0.9549,1.0
+one of each exact duplicate removed,540,0.9562,0.9626
+pruned_0.99,445,0.9596,0.7932
+pruned_0.95,276,0.9532,0.492
+pruned_0.90,229,0.9583,0.4082

@@ -1,0 +1,4 @@
+setting,n_features,accuracy
+all features,561,0.9549
+best ANOVA subset,561,0.9549
+correlation-pruned (0.95),276,0.9532
