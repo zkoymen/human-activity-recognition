@@ -19,6 +19,7 @@ import pandas as pd
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
@@ -148,10 +149,33 @@ def configure_styles(doc: Document) -> None:
 
 def set_margins(doc: Document) -> None:
     for section in doc.sections:
+        # A4; python-docx's default template is US Letter.
+        section.page_width = Cm(21.0)
+        section.page_height = Cm(29.7)
         section.top_margin = Cm(2.5)
         section.bottom_margin = Cm(2.5)
         section.left_margin = Cm(2.5)
         section.right_margin = Cm(2.5)
+
+
+def add_page_numbers(doc: Document) -> None:
+    """Centred page number in the footer; the cover page shows none."""
+    section = doc.sections[0]
+    section.different_first_page_header_footer = True
+    paragraph = section.footer.paragraphs[0]
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = paragraph.add_run()
+    for kind, text in (("begin", None), (None, "PAGE"), ("end", None)):
+        if kind:
+            element = OxmlElement("w:fldChar")
+            element.set(qn("w:fldCharType"), kind)
+        else:
+            element = OxmlElement("w:instrText")
+            element.set(qn("xml:space"), "preserve")
+            element.text = text
+        run._r.append(element)
+    run.font.size = Pt(12)
+    run.font.name = "Times New Roman"
 
 
 def para(doc: Document, text: str, lead: str | None = None):
@@ -1471,6 +1495,7 @@ def build(out_path: Path = OUTPUT) -> Path:
     doc = Document()
     configure_styles(doc)
     set_margins(doc)
+    add_page_numbers(doc)
 
     build_cover(doc)
     section_one(doc)
