@@ -1,7 +1,8 @@
 """Classify a single sensor window and print the probability of each activity.
 
-This is the script behind the live demonstration. It loads the cached pipeline,
-so it answers in milliseconds and never touches the training data.
+This is the script behind the live demonstration. It loads the cached pipeline
+and never touches the training data; the prediction itself takes a few
+milliseconds, and loading the model and the test split takes a few seconds.
 
 Usage
 -----

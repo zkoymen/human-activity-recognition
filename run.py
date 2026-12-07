@@ -7,6 +7,7 @@ Usage
     python run.py protocol     # random CV vs grouped CV
     python run.py selection    # feature-selection study
     python run.py tune         # light hyper-parameter search
+    python run.py final        # tuned models, all versus selected features
     python run.py demo-model   # train and cache the model used in the demo
     python run.py all          # everything above, in order
 """
@@ -16,7 +17,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-STAGES = ["audit", "baselines", "protocol", "selection", "tune", "demo-model"]
+STAGES = ["audit", "baselines", "protocol", "selection", "tune", "final", "demo-model"]
 
 DESCRIPTIONS = {
     "audit": "dataset audit (shapes, balance, redundancy)",
@@ -24,6 +25,7 @@ DESCRIPTIONS = {
     "protocol": "random CV versus volunteer-disjoint CV",
     "selection": "feature-selection study",
     "tune": "grouped grid search",
+    "final": "tuned models with all and with selected features",
     "demo-model": "cache the inference pipeline",
 }
 
@@ -55,6 +57,10 @@ def main(argv: list[str] | None = None) -> int:
         from experiments import tuning
 
         tuning.main()
+    if "final" in stages:
+        from experiments import final_models
+
+        final_models.main()
     if "demo-model" in stages:
         from experiments import demo_model
 

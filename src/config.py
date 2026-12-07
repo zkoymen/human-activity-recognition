@@ -32,7 +32,8 @@ ACTIVITIES = [
     "LAYING",
 ]
 
-# The published feature matrices contain 561 descriptors plus subject and label.
+# The feature matrices hold 561 descriptors; some mirrors append the subject id
+# and the label as two extra columns, which the loader strips.
 N_FEATURES = 561
 N_COLUMNS_SHIPPED = 563
 

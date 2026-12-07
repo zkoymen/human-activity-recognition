@@ -1,0 +1,5 @@
+rule,flagged_values,share_of_values,features_affected,windows_affected,share_of_windows
+z_above_3,40503,0.0098,509,4553,0.6193
+z_above_5,7418,0.0018,299,1276,0.1736
+iqr_1.5,163682,0.0397,500,6851,0.9319
+iqr_3.0,68129,0.0165,304,5674,0.7718

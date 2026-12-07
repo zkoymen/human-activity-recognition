@@ -52,7 +52,7 @@ def make_estimator(name: str, probability: bool = False):
 
 
 def make_pipeline(estimator, selector=None) -> Pipeline:
-    """Scaler, optional feature selector, estimator — in that order."""
+    """Scaler, optional feature selector and estimator, in that order."""
     steps = [("scaler", StandardScaler())]
     if selector is not None:
         steps.append(("selector", selector))

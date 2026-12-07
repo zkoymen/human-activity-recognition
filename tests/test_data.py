@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 
 from src.features import (
+    CorrelationPruner,
     correlation_prune,
     deduplicate_columns,
     family_members,
@@ -128,6 +129,18 @@ def test_correlation_prune_is_deterministic():
     first = correlation_prune(X, 0.99)
     second = correlation_prune(X, 0.99)
     assert np.array_equal(first, second)
+
+
+def test_correlation_pruner_learns_columns_from_fit_rows_only():
+    rng = np.random.default_rng(2)
+    train = rng.normal(size=(300, 4))
+    train[:, 1] = train[:, 0] * 3
+    pruner = CorrelationPruner(threshold=0.95).fit(train)
+    assert np.array_equal(pruner.columns_, correlation_prune(train, 0.95))
+    # Held-out rows are only subset: their own correlations play no part.
+    held_out = rng.normal(size=(50, 4))
+    assert pruner.transform(held_out).shape == (50, len(pruner.columns_))
+    assert np.array_equal(pruner.transform(held_out), held_out[:, pruner.columns_])
 
 
 def test_deduplicate_columns_flags_repeats():

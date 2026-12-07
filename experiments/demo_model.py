@@ -2,7 +2,7 @@
 
 The demonstration must never train in front of an audience, so this script fits
 the final pipeline once, stores it with joblib, and exports three ready-made
-examples. Inference later takes milliseconds.
+examples. A single prediction from the cached pipeline takes milliseconds.
 
 Run:  python run.py demo-model
 """

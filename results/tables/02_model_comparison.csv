@@ -1,6 +1,6 @@
 model,protocol,model_label,accuracy,macro_f1,weighted_f1,recall_walking,recall_walking_upstairs,recall_walking_downstairs,recall_sitting,recall_standing,recall_laying,fit_seconds,predict_seconds
-logreg,official_split,Logistic regression,0.9549,0.9546,0.9548,0.994,0.949,0.9357,0.8758,0.9737,0.9926,153.95,0.06
-svc,official_split,SVM (RBF),0.9549,0.954,0.9547,0.9738,0.9639,0.9167,0.8961,0.968,1.0,31.8,20.314
-random_forest,official_split,Random forest,0.9267,0.9249,0.9265,0.9657,0.913,0.8571,0.888,0.9192,1.0,44.58,3.624
-knn,official_split,k-NN,0.8863,0.883,0.8852,0.9819,0.9066,0.7381,0.7678,0.9436,0.9479,0.66,11.099
-naive_bayes,official_split,Gaussian naive Bayes,0.7703,0.7672,0.7688,0.8387,0.9575,0.6119,0.7495,0.8553,0.6015,1.03,0.498
+logreg,official_split,Logistic regression,0.9549,0.9546,0.9548,0.994,0.949,0.9357,0.8758,0.9737,0.9926,1.38,0.018
+svc,official_split,SVM (RBF),0.9549,0.954,0.9547,0.9738,0.9639,0.9167,0.8961,0.968,1.0,2.45,2.355
+random_forest,official_split,Random forest,0.9267,0.9249,0.9265,0.9657,0.913,0.8571,0.888,0.9192,1.0,13.23,0.242
+knn,official_split,k-NN,0.8863,0.883,0.8852,0.9819,0.9066,0.7381,0.7678,0.9436,0.9479,0.08,1.866
+naive_bayes,official_split,Gaussian naive Bayes,0.7703,0.7672,0.7688,0.8387,0.9575,0.6119,0.7495,0.8553,0.6015,0.13,0.099

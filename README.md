@@ -14,9 +14,10 @@ collection (DOI `10.24432/C54S4K`, CC BY 4.0): 10,299 sliding windows of 2.56 s,
    at random puts windows of the same volunteer in both training and test, and the
    score rises by several accuracy points. Folding by volunteer id removes that
    near-duplicate leak and gives the honest number.
-2. **Most of the 561 descriptors are redundant.** A few dozen features keep the
-   accuracy within a fraction of a point, and the selected subset beats a random
-   subset of the same size, which is the control that makes the claim meaningful.
+2. **Most of the 561 descriptors are redundant.** Correlation pruning keeps about
+   half of them at no measurable cost. A ranked selection beats a random subset of
+   the same size only when very few features are kept; above roughly 100 features
+   almost any subset works equally well.
 3. **Static postures are the hard part.** Sitting versus standing and walking
    upstairs versus downstairs dominate the error matrix, and both are explained by
    the physics of the signal rather than by the algorithm.
@@ -66,6 +67,7 @@ python run.py baselines      # five classifiers on the official split
 python run.py protocol       # random CV versus volunteer-disjoint CV
 python run.py selection      # ablation, k-curve, random control, importance
 python run.py tune           # small grouped grid search
+python run.py final          # tuned models, all versus selected features
 python run.py demo-model     # cache the pipeline used by predict.py
 python run.py all            # everything, in order
 ```
@@ -92,16 +94,21 @@ python predict.py --row 120 --top
 ## Results
 
 All numbers below come from `results/tables` and were produced by the commands
-above on the official split. Five classifiers, 561 features, standardisation
-fitted on the training rows only:
+above on the official split. Five classifiers in their fixed configuration,
+561 features, standardisation fitted on the training rows only:
 
-| Model | Accuracy | Macro-F1 | Fit time |
-|---|---|---|---|
-| Logistic regression | 0.9549 | 0.9546 | 154 s |
-| SVM (RBF, C = 10) | 0.9549 | 0.9540 | 32 s |
-| Random forest (300 trees) | 0.9267 | 0.9249 | 45 s |
-| k-NN (k = 7) | 0.8863 | 0.8830 | 0.7 s |
-| Gaussian naive Bayes | 0.7703 | 0.7672 | 1.0 s |
+| Model | Accuracy | Macro-F1 |
+|---|---|---|
+| Logistic regression | 0.9549 | 0.9546 |
+| SVM (RBF, C = 10) | 0.9549 | 0.9540 |
+| Random forest (300 trees) | 0.9267 | 0.9249 |
+| k-NN (k = 7) | 0.8863 | 0.8830 |
+| Gaussian naive Bayes | 0.7703 | 0.7672 |
+
+Fit and prediction times are in `results/tables/02_model_comparison.csv`; they
+are wall-clock seconds on one machine. Refitting with the parameters of the
+grouped search (`05_tuned_official.csv`) moves no model by more than 0.51 points
+and leaves the SVM unchanged.
 
 Majority-class baseline: 0.191. Errors concentrate between sitting and standing
 and between the two walking directions, which are the physically ambiguous pairs
@@ -121,8 +128,8 @@ The same models, cross-validated on the training split under two protocols
 | Logistic regression | 0.9844 | 0.9345 | 4.99 |
 
 Windows overlap by 50%, so shuffled folds place near-duplicates of the same
-volunteer on both sides. The mean difference is **6.3 accuracy points**, and it is
-the reason published scores on this dataset range from 94% to 98%.
+volunteer on both sides. The mean difference is **6.3 accuracy points**, which
+explains part of the 94% to 98% range of published scores on this dataset.
 
 ### Feature selection: where the ranking matters and where it does not
 
@@ -136,7 +143,8 @@ The ANOVA ranking carries real information when you are forced down to a few
 dozen features, and stops mattering above roughly 100: at that point almost any
 subset of that size performs the same, because the descriptors are heavily
 redundant. Pruning one of every pair correlated above 0.95 keeps 276 of 561
-columns at no measurable cost.
+columns; with that input the SVM scores 0.9532 against 0.9549 with all features
+(`05_feature_sets.csv`).
 
 Family ablation says the same thing from the other side: the time-domain block
 alone reaches 0.9566, removing the seven `angle(...)` features costs nothing, and
@@ -144,8 +152,9 @@ keeping only the frequency domain drops to 0.8707.
 
 ## Tests
 
-`python -m pytest -q` runs 24 tests: loading and layout guards, the label and
-subject leakage checks, feature-family tagging, correlation pruning, the pipeline
+`python -m pytest -q` runs 25 tests: loading and layout guards, the label and
+subject leakage checks, feature-family tagging, correlation pruning and its
+pipeline step, the pipeline
 contract (scaler and selector always inside), and the metric helper.
 
 ## Reference

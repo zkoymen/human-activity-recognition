@@ -11,6 +11,7 @@ import re
 
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
 
 # Families are matched against the descriptive name of each feature, in the order
 # below. A feature may belong to several families (an accelerometer jerk magnitude
@@ -104,6 +105,25 @@ def correlation_prune(
         redundant[: i + 1] = False
         dropped |= redundant
     return order[~dropped]
+
+
+class CorrelationPruner(BaseEstimator, TransformerMixin):
+    """Pipeline step wrapping ``correlation_prune``.
+
+    The kept columns are decided in ``fit``, so inside a pipeline they come from
+    the training rows only and the held-out rows are merely subset.
+    """
+
+    def __init__(self, threshold: float = 0.95):
+        self.threshold = threshold
+
+    def fit(self, X, y=None):
+        self.columns_ = correlation_prune(np.asarray(X, dtype=float), self.threshold)
+        self.n_features_in_ = np.asarray(X).shape[1]
+        return self
+
+    def transform(self, X):
+        return np.asarray(X)[:, self.columns_]
 
 
 def deduplicate_columns(X: pd.DataFrame) -> pd.Series:

@@ -9,8 +9,9 @@ E2.4  Model-based ranking  random-forest importance and L1 logistic regression,
                            compared with the ANOVA top-k.
 E2.5  Redundancy           greedy correlation pruning, plus exact duplicates.
 
-Every selector sits inside a ``Pipeline``, so it is fitted on the training rows of
-each fold and never sees the test rows.
+Every selector is fitted on the training rows only and never sees the test rows.
+The curves are scored on the official test split; they describe how accuracy
+responds to the input, and no configuration is chosen from them.
 
 Run:  python run.py selection
 """
