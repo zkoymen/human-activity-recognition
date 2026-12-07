@@ -68,12 +68,20 @@ python run.py protocol       # random CV versus volunteer-disjoint CV
 python run.py selection      # ablation, k-curve, random control, importance
 python run.py tune           # small grouped grid search
 python run.py final          # tuned models, all versus selected features
+python run.py weka           # the same comparison in WEKA 3.8 (local install needed)
 python run.py demo-model     # cache the pipeline used by predict.py
 python run.py all            # everything, in order
 ```
 
 Every stage writes its tables to `results/tables` and its figures to
 `results/figures`; nothing depends on console output.
+
+`run.py all` runs every Python stage. The WEKA stage is separate because it needs
+a local WEKA 3.8 installation; it finds `weka.jar` through the `WEKA_HOME`
+environment variable or the default install folder, exports the official split
+as ARFF, runs WEKA's SMO, Logistic, RandomForest, IBk, NaiveBayes and J48 (with
+all features and with the subset chosen by `CfsSubsetEval`), saves the models
+for the demonstration, and writes `results/tables/07_weka_crosscheck.csv`.
 
 Classify a single test window:
 

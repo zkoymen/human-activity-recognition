@@ -1,0 +1,37 @@
+
+Time taken to test model on test data: 0.31 seconds
+
+=== Error on test data ===
+
+Correctly Classified Instances        2623               89.0058 %
+Incorrectly Classified Instances       324               10.9942 %
+Kappa statistic                          0.8678
+Mean absolute error                      0.0585
+Root mean squared error                  0.1623
+Relative absolute error                 21.0968 %
+Root relative squared error             43.5567 %
+Total Number of Instances             2947     
+
+
+=== Detailed Accuracy By Class ===
+
+                 TP Rate  FP Rate  Precision  Recall   F-Measure  MCC      ROC Area  PRC Area  Class
+                 0.964    0.023    0.895      0.964    0.928      0.914    0.997     0.988     WALKING
+                 0.887    0.023    0.878      0.887    0.883      0.860    0.991     0.951     WALKING_UPSTAIRS
+                 0.862    0.006    0.960      0.862    0.908      0.896    0.994     0.972     WALKING_DOWNSTAIRS
+                 0.782    0.036    0.814      0.782    0.798      0.758    0.981     0.912     SITTING
+                 0.835    0.044    0.806      0.835    0.820      0.780    0.982     0.912     STANDING
+                 1.000    0.000    1.000      1.000    1.000      1.000    1.000     1.000     LAYING
+Weighted Avg.    0.890    0.022    0.891      0.890    0.890      0.868    0.991     0.956     
+
+
+=== Confusion Matrix ===
+
+   a   b   c   d   e   f   <-- classified as
+ 478  11   7   0   0   0 |   a = WALKING
+  45 418   8   0   0   0 |   b = WALKING_UPSTAIRS
+  11  47 362   0   0   0 |   c = WALKING_DOWNSTAIRS
+   0   0   0 384 107   0 |   d = SITTING
+   0   0   0  88 444   0 |   e = STANDING
+   0   0   0   0   0 537 |   f = LAYING
+

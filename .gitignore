@@ -21,6 +21,10 @@ data/*
 # by `python run.py all`; the small CSV tables and figures below them are kept.
 results/models/
 results/cache/
+# WEKA exports (about 75 MB of ARFF) and fitted WEKA models; the text reports
+# and the summary table are kept.
+results/weka/arff/
+results/weka/models/
 
 # Python
 __pycache__/

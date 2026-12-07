@@ -1,0 +1,15 @@
+model,model_label,feature_set,n_features,accuracy,macro_f1,weighted_f1,unclassified,wall_seconds,weka_options
+svc,"SVM (SMO, RBF kernel)",all,561,0.9549,0.954,0.955,0.0,130.7195,-C 10.0 -N 1 -K weka.classifiers.functions.supportVector.RBFKernel -G 0.0017825
+logreg,Logistic regression,all,561,0.9488,0.9493,0.949,0.0,259.3877,-R 1.0 -M -1
+random_forest,Random forest,all,561,0.9399,0.9375,0.94,0.0,32.1973,-I 300 -S 42 -num-slots 0
+knn,"k-NN (IBk, k = 7)",all,561,0.9053,0.9025,0.905,0.0,72.0695,-K 7
+naive_bayes,Naive Bayes (Gaussian),all,561,0.3997,0.6723,0.771,0.4876,19.6737,
+naive_bayes_disc,Naive Bayes (discretised),all,561,0.8263,0.8182,0.822,0.0,17.2735,-D
+j48,Decision tree (J48),all,561,0.8297,0.8262,0.831,0.0,17.571,
+svc,"SVM (SMO, RBF kernel)",cfs,49,0.9145,0.9143,0.914,0.0,9.599,-C 10.0 -N 1 -K weka.classifiers.functions.supportVector.RBFKernel -G 0.0017825
+logreg,Logistic regression,cfs,49,0.9033,0.9042,0.904,0.0,5.2794,-R 1.0 -M -1
+random_forest,Random forest,cfs,49,0.8901,0.8895,0.89,0.0,8.9142,-I 300 -S 42 -num-slots 0
+knn,"k-NN (IBk, k = 7)",cfs,49,0.8843,0.8825,0.884,0.0,4.1324,-K 7
+naive_bayes,Naive Bayes (Gaussian),cfs,49,0.8717,0.8677,0.869,0.0,1.3218,
+naive_bayes_disc,Naive Bayes (discretised),cfs,49,0.8843,0.8827,0.884,0.0,1.6872,-D
+j48,Decision tree (J48),cfs,49,0.8402,0.8365,0.84,0.0,2.1696,

@@ -62,12 +62,22 @@ REFERENCES = [
     "J. L. Reyes-Ortiz, D. Anguita, A. Ghio, L. Oneto, and X. Parra, “Human activity "
     "recognition using smartphones,” UCI Machine Learning Repository, 2013, "
     "doi: 10.24432/C54S4K.",
+
+    "F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” J. Mach. Learn. "
+    "Res., vol. 12, pp. 2825–2830, 2011.",
+
+    "M. Hall, E. Frank, G. Holmes, B. Pfahringer, P. Reutemann, and I. H. Witten, "
+    "“The WEKA data mining software: An update,” ACM SIGKDD Explor. Newsl., vol. 11, "
+    "no. 1, pp. 10–18, 2009, doi: 10.1145/1656274.1656278.",
+
+    "M. A. Hall, “Correlation-based feature selection for machine learning,” Ph.D. "
+    "dissertation, Dept. Comput. Sci., Univ. Waikato, Hamilton, New Zealand, 1999.",
 ]
 
 # Order of appearance; the number of a table or figure is its position here.
 TABLE_ORDER = [
     "summary", "balance", "outliers", "ablation", "kcurve", "redundancy",
-    "tuning", "comparison", "per_class", "tuned", "feature_sets", "protocol",
+    "tuning", "comparison", "per_class", "tuned", "feature_sets", "protocol", "weka",
 ]
 FIGURE_ORDER = [
     "balance", "coverage", "ablation", "kcurve", "top_features", "accuracy",
@@ -164,7 +174,7 @@ def caption(doc: Document, text: str) -> None:
     p.paragraph_format.space_after = Pt(10)
     p.paragraph_format.line_spacing = 1.0
     run = p.add_run(text)
-    run.font.size = Pt(10)
+    run.font.size = Pt(12)
     run.italic = True
 
 
@@ -175,12 +185,12 @@ def table_caption(doc: Document, text: str) -> None:
     p.paragraph_format.line_spacing = 1.0
     p.paragraph_format.keep_with_next = True
     run = p.add_run(text)
-    run.font.size = Pt(10)
+    run.font.size = Pt(12)
     run.italic = True
 
 
 def add_table(doc: Document, frame: pd.DataFrame, widths=None) -> None:
-    """Insert a DataFrame as a bordered table with 10 pt text."""
+    """Insert a DataFrame as a bordered table with 12 pt text."""
     table = doc.add_table(rows=1, cols=len(frame.columns))
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -189,7 +199,7 @@ def add_table(doc: Document, frame: pd.DataFrame, widths=None) -> None:
         header[index].text = ""
         run = header[index].paragraphs[0].add_run(str(column))
         run.bold = True
-        run.font.size = Pt(10)
+        run.font.size = Pt(12)
         header[index].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
         header[index].paragraphs[0].paragraph_format.line_spacing = 1.0
 
@@ -198,7 +208,7 @@ def add_table(doc: Document, frame: pd.DataFrame, widths=None) -> None:
         for index, value in enumerate(row):
             cells[index].text = ""
             run = cells[index].paragraphs[0].add_run(str(value))
-            run.font.size = Pt(10)
+            run.font.size = Pt(12)
             cells[index].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
             cells[index].paragraphs[0].paragraph_format.line_spacing = 1.0
 
@@ -206,6 +216,11 @@ def add_table(doc: Document, frame: pd.DataFrame, widths=None) -> None:
         for row in table.rows:
             for index, width in enumerate(widths):
                 row.cells[index].width = Cm(width)
+    # Keep each table on one page: every row but the last stays with the next.
+    for row in table.rows[:-1]:
+        for cell in row.cells:
+            for paragraph in cell.paragraphs:
+                paragraph.paragraph_format.keep_with_next = True
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
@@ -460,7 +475,9 @@ def section_two(doc: Document) -> None:
         "assumptions about the data: a linear model, a kernel method, a tree "
         "ensemble, an instance-based method and a probabilistic model. Each is first "
         "used with a fixed configuration and then with parameters chosen by a grouped "
-        "grid search (Section 5.1). All five are the scikit-learn implementations.",
+        "grid search (Section 5.1). All five are the scikit-learn [5] "
+        "implementations, and the comparison is repeated with the corresponding WEKA "
+        "[6] implementations in Section 5.6.",
     )
     para(
         doc,
@@ -729,7 +746,7 @@ def section_four(doc: Document) -> None:
     l1_kept = int((importance["l1_importance"] > 1e-6).sum())
     para(
         doc,
-        "Five selection approaches were implemented in Python with scikit-learn: a "
+        "Five selection approaches were implemented in Python with scikit-learn [5]: a "
         "filter method (ANOVA F-score with SelectKBest), an embedded method "
         "(L1-penalised logistic regression), a model-based ranking (random-forest "
         "impurity importance), an ablation that removes whole feature families, and "
@@ -1179,6 +1196,107 @@ def section_five(doc: Document) -> None:
     )
 
 
+def section_weka(doc: Document) -> None:
+    weka = load("07_weka_crosscheck")
+    python = load("02_model_comparison").set_index("model")
+    cfs_size = int(weka.loc[weka["feature_set"] == "cfs", "n_features"].iloc[0])
+    acc = weka.pivot(index="model", columns="feature_set", values="accuracy")
+    unclassified = weka.pivot(index="model", columns="feature_set", values="unclassified")
+    shared = ["svc", "logreg", "random_forest", "knn"]
+    differences = {m: (acc.loc[m, "all"] - python.loc[m, "accuracy"]) * 100 for m in shared}
+    largest = max(differences, key=lambda m: abs(differences[m]))
+    best_cfs = acc["cfs"].drop(["naive_bayes"]).idxmax()
+
+    heading(doc, "5.6 Cross-check in WEKA", 2)
+    para(
+        doc,
+        "To check that the comparison does not depend on one library, the official "
+        "split was exported to ARFF files and the classifiers were trained again with "
+        "WEKA 3.8.7 [6]: SMO with an RBF kernel (C = 10, kernel width 1/561 and "
+        "standardised inputs, which matches the scikit-learn SVM), Logistic with a "
+        "ridge of 1.0, RandomForest with 300 trees, IBk with k = 7, NaiveBayes, and "
+        "J48, a C4.5 decision tree that the Python study does not include. WEKA's "
+        "correlation-based feature selection, CfsSubsetEval [7] with best-first "
+        "search, was added as a sixth selection method. It scores a subset highly "
+        "when its features correlate with the class but not with each other; fitted "
+        f"on the training file only, it kept {cfs_size} of the 561 features, and "
+        "every classifier was trained again on that subset. The fitted WEKA models "
+        f"are also the ones shown in the demonstration. {T('weka')} reports the "
+        "results next to the scikit-learn accuracy.",
+    )
+
+    table_caption(
+        doc,
+        f"{T('weka')}. WEKA 3.8.7 on the official test split with all features and "
+        f"with the {cfs_size} features chosen by CfsSubsetEval, against scikit-learn "
+        "(fixed configuration, all features).",
+    )
+    labels = {
+        "svc": "SVM (SMO, RBF)",
+        "logreg": "Logistic regression",
+        "random_forest": "Random forest",
+        "knn": "k-NN (IBk)",
+        "naive_bayes": "Naive Bayes, Gaussian",
+        "naive_bayes_disc": "Naive Bayes, discretised",
+        "j48": "Decision tree (J48)",
+    }
+
+    def cell(model: str, feature_set: str) -> str:
+        text = f4(acc.loc[model, feature_set])
+        missing = unclassified.loc[model, feature_set]
+        return f"{text} ({pct(missing, 0)} uncl.)" if missing > 0 else text
+
+    rows = []
+    for model in labels:
+        reference = python["accuracy"].get(model)
+        rows.append(
+            {
+                "Model": labels[model],
+                "WEKA, 561": cell(model, "all"),
+                f"WEKA, CFS {cfs_size}": cell(model, "cfs"),
+                "scikit-learn, 561": f4(reference) if reference is not None else "–",
+            }
+        )
+    add_table(doc, pd.DataFrame(rows), widths=[5.0, 3.8, 3.8, 3.2])
+
+    gauss = unclassified.loc["naive_bayes", "all"]
+    curve = load("04_k_curve").set_index("k")
+    para(
+        doc,
+        "The two libraries agree on the ranking. The SVM gives the same accuracy in "
+        f"both ({f4(acc.loc['svc', 'all'])}), and for logistic regression, the random "
+        "forest and k-NN the WEKA accuracy differs from the scikit-learn one by at "
+        f"most {abs(differences[largest]):.2f} points ({SHORT_NAMES[largest]}). Such "
+        "differences are expected from implementation details; IBk, for example, "
+        "rescales every attribute by its range instead of standardising it. The "
+        "order of the models is the same in both libraries, with the RBF SVM and "
+        f"logistic regression at the top. J48 reaches {f4(acc.loc['j48', 'all'])}, "
+        "below the random forest, as expected for a single tree. Gaussian naive "
+        f"Bayes is the exception: WEKA leaves {pct(gauss, 0)} of the test windows "
+        "unclassified (Section 6.2), so its accuracy is not comparable; with "
+        "supervised discretisation WEKA's naive Bayes reaches "
+        f"{f4(acc.loc['naive_bayes_disc', 'all'])}, above the Gaussian version in "
+        "scikit-learn.",
+    )
+    para(
+        doc,
+        f"CfsSubsetEval is much more aggressive than correlation pruning: it keeps "
+        f"{cfs_size} features instead of 276, and the cost is larger. The SVM drops "
+        f"from {f4(acc.loc['svc', 'all'])} to {f4(acc.loc['svc', 'cfs'])} and "
+        f"logistic regression to {f4(acc.loc['logreg', 'cfs'])}. At this size the "
+        "subset is still well chosen: with the 50 best ANOVA features the scikit-learn "
+        f"SVM reached {f4(curve.loc[50, 'accuracy'])} (Section 4.2), "
+        f"{(acc.loc['svc', 'cfs'] - curve.loc[50, 'accuracy']) * 100:.1f} points below "
+        "the CFS subset, which fits the way CFS works: unlike a ranking, it also "
+        "penalises features that repeat each other. "
+        "The reduced input also removes the numerical problem of Gaussian naive "
+        f"Bayes, which classifies every window and reaches {f4(acc.loc['naive_bayes', 'cfs'])} "
+        "on the CFS features. For deployment the trade-off is clear: about a tenth of "
+        "the features, training in seconds, and a loss of about four points for the "
+        "strongest models.",
+    )
+
+
 def section_six(doc: Document) -> None:
     comparison = load("02_model_comparison").set_index("model")
     protocol = load("03_protocol_comparison")
@@ -1221,7 +1339,8 @@ def section_six(doc: Document) -> None:
         f"predicts the test split in {lr['predict_seconds']:.3f} s instead of "
         f"{svm['predict_seconds']:.2f} s, and its weights can be read directly. Where "
         "those matter it is the better choice; where only accuracy matters, the SVM "
-        "is. The random forest, k-NN and naive Bayes are clearly weaker.",
+        "is. The random forest, k-NN and naive Bayes are clearly weaker, and WEKA "
+        "gives the same ranking and the same SVM accuracy (Section 5.6).",
     )
     para(
         doc,
@@ -1248,7 +1367,7 @@ def section_six(doc: Document) -> None:
         "that the ranking matters at every size.",
     )
 
-    heading(doc, "6.2 Limitations", 2)
+    heading(doc, "6.2 Limitations and problems encountered", 2)
     para(
         doc,
         "Thirty volunteers, one phone model and one body position limit how far the "
@@ -1284,6 +1403,26 @@ def section_six(doc: Document) -> None:
         "No deep model was trained. The deep-learning results above come from "
         "convolutional and transformer models on raw signals, and training one "
         "properly was outside the time available for the project.",
+    )
+
+    weka = load("07_weka_crosscheck")
+    gaussian = weka[(weka["model"] == "naive_bayes") & (weka["feature_set"] == "all")].iloc[0]
+    para(
+        doc,
+        "Four practical problems came up during the work. The feature matrices of "
+        "this dataset circulate in two layouts (with and without the volunteer id and "
+        "label appended), so the loader had to recognise both and verify the result. "
+        "The 42 repeated feature names would have made name-based column lookups "
+        "ambiguous, which is why columns are addressed by position. A first round of "
+        "timing measurements was taken while other jobs were running and overstated "
+        "the training times by more than an order of magnitude; all times in this "
+        "report were measured again on an otherwise idle machine. Finally, WEKA's "
+        f"Gaussian naive Bayes left {pct(gaussian['unclassified'], 0)} of the test "
+        "windows unclassified: several features are almost constant within the "
+        "static postures, their estimated variances collapse, and the class "
+        "probabilities become numerically undefined. scikit-learn avoids this by "
+        "adding a small variance to every feature; in WEKA, supervised "
+        "discretisation solves it (Section 5.6).",
     )
 
     heading(doc, "6.3 Future work", 2)
@@ -1339,6 +1478,7 @@ def build(out_path: Path = OUTPUT) -> Path:
     section_three(doc)
     section_four(doc)
     section_five(doc)
+    section_weka(doc)
     section_six(doc)
     build_references(doc)
 
