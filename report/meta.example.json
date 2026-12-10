@@ -6,7 +6,6 @@
   ],
   "course_line": "COURSE CODE - COURSE TITLE",
   "document_type": "COURSE PROJECT REPORT",
-  "date_line": "December 2026",
   "members": [
     [
       "00000000",
@@ -27,5 +26,6 @@
       "Area of responsibility."
     ]
   ],
-  "contributions_note": "All members took part in interpreting the results and in reviewing the report."
+  "contributions_note": "All members took part in interpreting the results and in reviewing the report.",
+  "repository": "https://github.com/<user>/<repository>"
 }

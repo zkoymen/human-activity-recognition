@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -46,34 +47,49 @@ TITLE = META["title"]
 MEMBERS = [tuple(member) for member in META["members"]]
 OUTPUT = REPORT_DIR / "term_project_report.docx"
 
-REFERENCES = [
-    "D. Anguita, A. Ghio, L. Oneto, X. Parra, and J. L. Reyes-Ortiz, “A public domain "
-    "dataset for human activity recognition using smartphones,” in Proc. 21st European "
-    "Symp. Artificial Neural Networks, Computational Intelligence and Machine Learning "
-    "(ESANN), Bruges, Belgium, 2013, pp. 437–442.",
+# Cited in the text as [@key]; numbers follow the order of first citation (IEEE).
+REFERENCES = {
+    "anguita": (
+        "D. Anguita, A. Ghio, L. Oneto, X. Parra, and J. L. Reyes-Ortiz, “A public domain "
+        "dataset for human activity recognition using smartphones,” in Proc. 21st European "
+        "Symp. Artificial Neural Networks, Computational Intelligence and Machine Learning "
+        "(ESANN), Bruges, Belgium, 2013, pp. 437–442."
+    ),
+    "xie": (
+        "D. Xie, P. Yan, Y. Li, Q. Wang, and J. Liu, “Adaptive convolutional neural network-"
+        "enhanced scale-fusion network for human activity recognition using wearable sensors,” "
+        "Sensors, vol. 26, no. 18, Art. no. 5879, 2026, doi: 10.3390/s26185879."
+    ),
+    "zhang": (
+        "X. Zhang, M. Ding, T. Teng, J. Wan, and H. Ding, “DSHformer: Locality-sensitive hash "
+        "attention and prototype alignment for sensor-based human activity recognition,” "
+        "Sensors, vol. 26, no. 12, Art. no. 3803, 2026, doi: 10.3390/s26123803."
+    ),
+    "uci": (
+        "J. L. Reyes-Ortiz, D. Anguita, A. Ghio, L. Oneto, and X. Parra, “Human activity "
+        "recognition using smartphones,” UCI Machine Learning Repository, 2013, "
+        "doi: 10.24432/C54S4K."
+    ),
+    "sklearn": (
+        "F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” J. Mach. Learn. "
+        "Res., vol. 12, pp. 2825–2830, 2011."
+    ),
+    "weka": (
+        "M. Hall, E. Frank, G. Holmes, B. Pfahringer, P. Reutemann, and I. H. Witten, "
+        "“The WEKA data mining software: An update,” ACM SIGKDD Explor. Newsl., vol. 11, "
+        "no. 1, pp. 10–18, 2009, doi: 10.1145/1656274.1656278."
+    ),
+    "cfs": (
+        "M. A. Hall, “Correlation-based feature selection for machine learning,” Ph.D. "
+        "dissertation, Dept. Comput. Sci., Univ. Waikato, Hamilton, New Zealand, 1999."
+    ),
+}
 
-    "D. Xie, P. Yan, Y. Li, Q. Wang, and J. Liu, “Adaptive convolutional neural network-"
-    "enhanced scale-fusion network for human activity recognition using wearable sensors,” "
-    "Sensors, vol. 26, no. 18, Art. no. 5879, 2026, doi: 10.3390/s26185879.",
-
-    "X. Zhang, M. Ding, T. Teng, J. Wan, and H. Ding, “DSHformer: Locality-sensitive hash "
-    "attention and prototype alignment for sensor-based human activity recognition,” "
-    "Sensors, vol. 26, no. 12, Art. no. 3803, 2026, doi: 10.3390/s26123803.",
-
-    "J. L. Reyes-Ortiz, D. Anguita, A. Ghio, L. Oneto, and X. Parra, “Human activity "
-    "recognition using smartphones,” UCI Machine Learning Repository, 2013, "
-    "doi: 10.24432/C54S4K.",
-
-    "F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” J. Mach. Learn. "
-    "Res., vol. 12, pp. 2825–2830, 2011.",
-
-    "M. Hall, E. Frank, G. Holmes, B. Pfahringer, P. Reutemann, and I. H. Witten, "
-    "“The WEKA data mining software: An update,” ACM SIGKDD Explor. Newsl., vol. 11, "
-    "no. 1, pp. 10–18, 2009, doi: 10.1145/1656274.1656278.",
-
-    "M. A. Hall, “Correlation-based feature selection for machine learning,” Ph.D. "
-    "dissertation, Dept. Comput. Sci., Univ. Waikato, Hamilton, New Zealand, 1999.",
-]
+if META.get("repository"):
+    REFERENCES["repo"] = (
+        f"Project source code, result tables and figures, GitHub repository, 2026. "
+        f"[Online]. Available: {META['repository']}"
+    )
 
 # Order of appearance; the number of a table or figure is its position here.
 TABLE_ORDER = [
@@ -354,10 +370,11 @@ def build_cover(doc: Document) -> None:
     for _ in range(4):
         doc.add_paragraph()
 
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = p.add_run(META["date_line"])
-    run.font.size = Pt(12)
+    if META.get("date_line"):
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run(META["date_line"])
+        run.font.size = Pt(12)
 
     doc.add_page_break()
 
@@ -385,7 +402,7 @@ def section_one(doc: Document) -> None:
     )
     para(
         doc,
-        "This project uses the UCI Human Activity Recognition dataset [4], which "
+        "This project uses the UCI Human Activity Recognition dataset [@uci], which "
         "provides 10,299 such windows recorded from 30 volunteers, each described by "
         "561 pre-computed time- and frequency-domain features. Two questions drive the "
         "work. The first is how standard classifiers compare when they are tested on "
@@ -401,7 +418,7 @@ def section_one(doc: Document) -> None:
         "person end up in both the training and the test folds, and the measured "
         "accuracy rises although the model does not generalise any better to new "
         "people. Reported accuracies on this dataset range from about 94% to 98%, and "
-        "part of that range comes from this choice [2]. We therefore measure the "
+        "part of that range comes from this choice [@xie]. We therefore measure the "
         f"effect directly: on our data it amounts to {gap['gap_points'].mean():.1f} "
         "accuracy points on average.",
     )
@@ -409,7 +426,7 @@ def section_one(doc: Document) -> None:
     heading(doc, "1.2 Related work", 2)
     para(
         doc,
-        "Anguita et al. [1] introduced the dataset used in this project. Thirty "
+        "Anguita et al. [@anguita] introduced the dataset used in this project. Thirty "
         "volunteers aged 19 to 48 carried a Samsung Galaxy S II on the waist while "
         "following a fixed sequence of six activities, and the accelerometer and "
         "gyroscope were sampled at 50 Hz. The signals were denoised with a median "
@@ -425,7 +442,7 @@ def section_one(doc: Document) -> None:
     )
     para(
         doc,
-        "Xie et al. [2] proposed ACESNet, a convolutional network that combines "
+        "Xie et al. [@xie] proposed ACESNet, a convolutional network that combines "
         "temporal kernels of several sizes with multi-scale mixing and a parallel "
         "local convolution path. Instead of the 561 engineered features it reads the "
         "raw six-channel accelerometer and gyroscope windows (128 samples at 50 Hz), "
@@ -439,7 +456,7 @@ def section_one(doc: Document) -> None:
     )
     para(
         doc,
-        "Zhang et al. [3] proposed DSHformer, a transformer for sensor-based activity "
+        "Zhang et al. [@zhang] proposed DSHformer, a transformer for sensor-based activity "
         "recognition that computes attention only within buckets formed by "
         "locality-sensitive hashing and adds a trainable prototype pool with a "
         "multi-layer decomposition network. It also takes raw sensor windows as input "
@@ -457,7 +474,13 @@ def section_one(doc: Document) -> None:
         "subject-disjoint split, measures how much a mixed protocol inflates the "
         "score, and tests feature selection against a random baseline. Our best "
         f"held-out accuracy, {f4(comparison['accuracy'].max())}, falls inside the "
-        "range above.",
+        "range above."
+        + (
+            " The code, the result tables and the figures behind every number in this "
+            "report are available in the project repository [@repo]."
+            if "repo" in REFERENCES
+            else ""
+        ),
     )
 
 
@@ -501,9 +524,9 @@ def section_two(doc: Document) -> None:
         "assumptions about the data: a linear model, a kernel method, a tree "
         "ensemble, an instance-based method and a probabilistic model. Each is first "
         "used with a fixed configuration and then with parameters chosen by a grouped "
-        "grid search (Section 5.1). All five are the scikit-learn [5] "
+        "grid search (Section 5.1). All five are the scikit-learn [@sklearn] "
         "implementations, and the comparison is repeated with the corresponding WEKA "
-        "[6] implementations in Section 5.6.",
+        "[@weka] implementations in Section 5.6.",
     )
     para(
         doc,
@@ -522,7 +545,7 @@ def section_two(doc: Document) -> None:
         "makes no assumption about the distribution of the features and can model "
         "non-linear boundaries, at the cost of a training time that grows at least "
         "quadratically with the number of windows and a model that is hard to "
-        "interpret. The dataset authors used the same type of model [1].",
+        "interpret. The dataset authors used the same type of model [@anguita].",
         lead="The support vector machine (SVM)",
     )
     para(
@@ -565,11 +588,11 @@ def section_three(doc: Document) -> None:
     para(
         doc,
         "The dataset is Human Activity Recognition Using Smartphones from the UCI "
-        "Machine Learning Repository [4], released under the CC BY 4.0 licence "
+        "Machine Learning Repository [@uci], released under the CC BY 4.0 licence "
         "(DOI 10.24432/C54S4K). Thirty volunteers aged 19 to 48 wore a Samsung Galaxy "
         "S II on the waist while performing six activities. The accelerometer and "
         "gyroscope were sampled at 50 Hz, the signals were split into 2.56-second "
-        "windows with 50% overlap, and 561 features were computed per window [1]. The "
+        "windows with 50% overlap, and 561 features were computed per window [@anguita]. The "
         "features are time-domain statistics (mean, standard deviation, minimum, "
         "maximum, energy, entropy, correlation, autoregressive coefficients and "
         "others), frequency-domain statistics of the Fourier spectrum (band "
@@ -772,7 +795,7 @@ def section_four(doc: Document) -> None:
     l1_kept = int((importance["l1_importance"] > 1e-6).sum())
     para(
         doc,
-        "Five selection approaches were implemented in Python with scikit-learn [5]: a "
+        "Five selection approaches were implemented in Python with scikit-learn [@sklearn]: a "
         "filter method (ANOVA F-score with SelectKBest), an embedded method "
         "(L1-penalised logistic regression), a model-based ranking (random-forest "
         "impurity importance), an ablation that removes whole feature families, and "
@@ -1047,7 +1070,7 @@ def section_five(doc: Document) -> None:
         "almost the same acceleration and differ mainly in the angle of the waist "
         "relative to gravity. Sitting is the weakest class for "
         f"{' and '.join(SHORT_NAMES[m] for m in sitting_low)} (SVM recall "
-        f"{recall[('svc', 'SITTING')]:.3f}), as it was in the original study [1]. "
+        f"{recall[('svc', 'SITTING')]:.3f}), as it was in the original study [@anguita]. "
         "Walking upstairs and walking downstairs are both periodic vertical "
         "movements, and walking downstairs is the weakest class for "
         f"{' and '.join(SHORT_NAMES[m] for m in down_low)}. Naive Bayes, which cannot represent the "
@@ -1218,7 +1241,7 @@ def section_five(doc: Document) -> None:
         "stronger models, which is the scale of uncertainty any comparison on this "
         "dataset has to respect. The gap we measure with classical models is of the "
         "same order as the four-point difference Xie et al. report for a deep network "
-        "[2].",
+        "[@xie].",
     )
 
 
@@ -1238,11 +1261,11 @@ def section_weka(doc: Document) -> None:
         doc,
         "To check that the comparison does not depend on one library, the official "
         "split was exported to ARFF files and the classifiers were trained again with "
-        "WEKA 3.8.7 [6]: SMO with an RBF kernel (C = 10, kernel width 1/561 and "
+        "WEKA 3.8.7 [@weka]: SMO with an RBF kernel (C = 10, kernel width 1/561 and "
         "standardised inputs, which matches the scikit-learn SVM), Logistic with a "
         "ridge of 1.0, RandomForest with 300 trees, IBk with k = 7, NaiveBayes, and "
         "J48, a C4.5 decision tree that the Python study does not include. WEKA's "
-        "correlation-based feature selection, CfsSubsetEval [7] with best-first "
+        "correlation-based feature selection, CfsSubsetEval [@cfs] with best-first "
         "search, was added as a sixth selection method. It scores a subset highly "
         "when its features correlate with the class but not with each other; fitted "
         f"on the training file only, it kept {cfs_size} of the 561 features, and "
@@ -1371,9 +1394,9 @@ def section_six(doc: Document) -> None:
     para(
         doc,
         "Our results agree with the literature. On the same 2,947 test windows, "
-        "Anguita et al. [1] report 96% with a tuned Gaussian-kernel SVM; our "
+        "Anguita et al. [@anguita] report 96% with a tuned Gaussian-kernel SVM; our "
         f"{pct(svm['accuracy'])} with a lightly tuned RBF SVM is within one point of "
-        "that. The deep models of Xie et al. [2] and Zhang et al. [3], which learn "
+        "that. The deep models of Xie et al. [@xie] and Zhang et al. [@zhang], which learn "
         "from the raw signals, report 94.01% and 93.7% on the same split. On this "
         "dataset, classical classifiers on the published features are therefore as "
         "accurate as recent deep architectures under a subject-independent "
@@ -1505,9 +1528,40 @@ def build_contributions(doc: Document) -> None:
         para(doc, META["contributions_note"])
 
 
-def build_references(doc: Document) -> None:
+CITATION = re.compile(r"\[@(\w+)\]")
+
+
+def number_citations(doc: Document) -> list[str]:
+    """Replace [@key] markers by IEEE numbers in order of first citation."""
+    order: list[str] = []
+
+    def number(match: re.Match) -> str:
+        key = match.group(1)
+        if key not in REFERENCES:
+            raise KeyError(f"unknown reference {key!r}")
+        if key not in order:
+            order.append(key)
+        return f"[{order.index(key) + 1}]"
+
+    paragraphs = list(doc.paragraphs)
+    for table in doc.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                paragraphs.extend(cell.paragraphs)
+    for paragraph in paragraphs:
+        for run in paragraph.runs:
+            if "[@" in run.text:
+                run.text = CITATION.sub(number, run.text)
+    unused = set(REFERENCES) - set(order)
+    if unused:
+        raise ValueError(f"references never cited: {sorted(unused)}")
+    return order
+
+
+def build_references(doc: Document, order: list[str]) -> None:
     heading(doc, "References")
-    for index, reference in enumerate(REFERENCES, start=1):
+    for index, key in enumerate(order, start=1):
+        reference = REFERENCES[key]
         p = doc.add_paragraph()
         p.paragraph_format.left_indent = Cm(0.9)
         p.paragraph_format.first_line_indent = Cm(-0.9)
@@ -1531,7 +1585,7 @@ def build(out_path: Path = OUTPUT) -> Path:
     section_weka(doc)
     section_six(doc)
     build_contributions(doc)
-    build_references(doc)
+    build_references(doc, number_citations(doc))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(out_path)

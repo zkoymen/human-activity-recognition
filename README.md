@@ -10,10 +10,11 @@ collection (DOI `10.24432/C54S4K`, CC BY 4.0): 10,299 sliding windows of 2.56 s,
 
 ## What the study shows
 
-1. **The split matters more than the classifier.** Drawing cross-validation folds
-   at random puts windows of the same volunteer in both training and test, and the
-   score rises by several accuracy points. Folding by volunteer id removes that
-   near-duplicate leak and gives the honest number.
+1. **The evaluation protocol moves the score more than the choice between the
+   strongest classifiers.** Drawing cross-validation folds at random puts windows
+   of the same volunteer in both training and test, and the score rises by 6.3
+   accuracy points on average. Folding by volunteer id removes that near-duplicate
+   leak and gives the honest number.
 2. **Most of the 561 descriptors are redundant.** Correlation pruning keeps about
    half of them at no measurable cost. A ranked selection beats a random subset of
    the same size only when very few features are kept; above roughly 100 features
@@ -37,6 +38,8 @@ predict.py            classify one window with the cached model
 tests/                pytest suite for the loader and the feature utilities
 results/tables/       CSV outputs (small, committed)
 results/figures/      PNG figures (small, committed)
+results/weka/reports/ WEKA text output of every cross-check run
+report/               builds the term report from the result tables
 ```
 
 ## Getting the data
@@ -70,7 +73,7 @@ python run.py tune           # small grouped grid search
 python run.py final          # tuned models, all versus selected features
 python run.py weka           # the same comparison in WEKA 3.8 (local install needed)
 python run.py demo-model     # cache the pipeline used by predict.py
-python run.py all            # everything, in order
+python run.py all            # every Python stage, in order
 ```
 
 Every stage writes its tables to `results/tables` and its figures to
@@ -158,14 +161,45 @@ Family ablation says the same thing from the other side: the time-domain block
 alone reaches 0.9566, removing the seven `angle(...)` features costs nothing, and
 keeping only the frequency domain drops to 0.8707.
 
+### The same comparison in WEKA
+
+The official split exported to ARFF and run in WEKA 3.8.7
+(`results/tables/07_weka_crosscheck.csv`, full output in `results/weka/reports`):
+
+| Model | WEKA, 561 features | WEKA, 49 CFS features |
+|---|---|---|
+| SVM (SMO, RBF kernel) | 0.9549 | 0.9145 |
+| Logistic regression | 0.9488 | 0.9033 |
+| Random forest | 0.9399 | 0.8901 |
+| k-NN (IBk) | 0.9053 | 0.8843 |
+| Naive Bayes (discretised) | 0.8263 | 0.8843 |
+| Decision tree (J48) | 0.8297 | 0.8402 |
+
+The ranking is the same as in scikit-learn and the SVM score is identical. WEKA's
+Gaussian naive Bayes leaves about half of the test windows unclassified on all
+561 features, because several features are almost constant within the static
+postures; supervised discretisation avoids it.
+
+## Report
+
+`python report/build_report.py` writes the term report as a Word document. Every
+number, table and figure in it is read from `results/`, and table, figure and
+citation numbers are assigned automatically. The cover details are read from
+`report/meta.json`, which is not part of the repository; without it the script
+uses the placeholders in `report/meta.example.json`.
+
 ## Tests
 
 `python -m pytest -q` runs 25 tests: loading and layout guards, the label and
 subject leakage checks, feature-family tagging, correlation pruning and its
-pipeline step, the pipeline
-contract (scaler and selector always inside), and the metric helper.
+pipeline step, the pipeline contract (scaler and selector always inside), and the
+metric helper. The tests read the dataset, so download it first.
 
-## Reference
+## References
 
-D. Anguita, A. Ghio, L. Oneto, X. Parra, J. L. Reyes-Ortiz, "A public domain
-dataset for human activity recognition using smartphones," *ESANN*, 2013.
+- D. Anguita, A. Ghio, L. Oneto, X. Parra, J. L. Reyes-Ortiz, "A public domain
+  dataset for human activity recognition using smartphones," *ESANN*, 2013.
+- F. Pedregosa et al., "Scikit-learn: Machine learning in Python," *JMLR*, 12,
+  2011.
+- M. Hall et al., "The WEKA data mining software: An update," *SIGKDD
+  Explorations*, 11(1), 2009.
