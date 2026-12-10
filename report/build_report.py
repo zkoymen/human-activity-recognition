@@ -412,7 +412,7 @@ def section_one(doc: Document) -> None:
     )
     para(
         doc,
-        "The evaluation protocol matters as much as the classifier. The windows "
+        "The evaluation protocol needs as much care as the choice of classifier. The windows "
         "overlap by 50%, so consecutive windows of the same volunteer are nearly "
         "identical. If cross-validation folds are drawn at random, windows of one "
         "person end up in both the training and the test folds, and the measured "
@@ -447,7 +447,9 @@ def section_one(doc: Document) -> None:
         "local convolution path. Instead of the 561 engineered features it reads the "
         "raw six-channel accelerometer and gyroscope windows (128 samples at 50 Hz), "
         "and it was evaluated on UCI HAR and three other wearable datasets (RealWorld, "
-        "MotionSense and SHL). On UCI HAR it reached 98.01 ± 0.23% accuracy on a "
+        "MotionSense and SHL). Apart from this windowing, done by the dataset "
+        "authors, no further preprocessing of the signals is described. On UCI HAR "
+        "it reached 98.01 ± 0.23% accuracy on a "
         "stratified 70/15/15 split drawn over windows, but 94.01 ± 0.84% on the "
         "official split, where the test volunteers are unseen. The same model on the "
         "same data loses four points when the evaluation is subject-independent, "
@@ -461,9 +463,9 @@ def section_one(doc: Document) -> None:
         "locality-sensitive hashing and adds a trainable prototype pool with a "
         "multi-layer decomposition network. It also takes raw sensor windows as input "
         "(128 samples for UCI HAR) and was tested on WISDM, UCI HAR, PAMAP2, "
-        "Opportunity and UniMiB-SHAR. On the official UCI HAR train/test split it "
-        "reports 93.7% accuracy and a macro-F1 of 0.935, and 92.28 ± 4.55% accuracy "
-        "under a subject-disjoint cross-validation.",
+        "Opportunity and UniMiB-SHAR. For UCI HAR it keeps the official train/test "
+        "split and holds out 10% of the training windows for validation; on the "
+        "official test split it reports 93.7% accuracy and a macro-F1 of 0.935.",
     )
     para(
         doc,
@@ -607,8 +609,8 @@ def section_three(doc: Document) -> None:
         f"{int(summary['subjects_test'])} other volunteers contribute "
         f"{int(summary['windows_test']):,} test windows. No volunteer appears on both "
         f"sides, so the test score measures performance on new people. {T('summary')} "
-        f"summarises the dataset; {T('balance')} and {F('balance')} give the class "
-        "distribution.",
+        f"summarises the dataset, {T('balance')} and {F('balance')} give the class "
+        f"distribution, and {F('coverage')} shows the windows of each volunteer.",
     )
 
     table_caption(doc, f"{T('summary')}. Dataset summary.")
@@ -665,7 +667,7 @@ def section_three(doc: Document) -> None:
 
     para(
         doc,
-        "Three properties of the files shape the preparation step. First, the dataset "
+        "Three properties of the files matter for the preparation step. First, the dataset "
         f"authors scaled every feature to the interval [{metric(quality, 'feature_min'):.0f}, "
         f"{metric(quality, 'feature_max'):.0f}] and there are no missing values. "
         "Second, features.txt lists 561 names but only 477 are distinct: "
@@ -763,8 +765,8 @@ def section_four(doc: Document) -> None:
     identical = int(summary["identical_feature_pairs"])
     para(
         doc,
-        f"Duplicated values were detected by hashing each column: {identical} columns "
-        "repeat another column exactly. Near-duplicates were detected with the "
+        f"Duplicated values were detected on the training split by hashing each "
+        f"column: {identical} columns repeat another column exactly. Near-duplicates were detected with the "
         f"correlation matrix: {int(metric(quality, 'pairs_above_0.95')):,} pairs have "
         f"an absolute correlation above 0.95 and {int(metric(quality, 'pairs_above_0.99'))} "
         "above 0.99. This is expected, because many features summarise the same "
@@ -828,9 +830,9 @@ def section_four(doc: Document) -> None:
 
     table_caption(doc, f"{T('ablation')}. Feature-family ablation (RBF SVM).")
     display = ablation.reset_index()
-    display.columns = ["Configuration", "Features", "Accuracy", "Change"]
+    display.columns = ["Configuration", "Features", "Accuracy", "Change (points)"]
     display["Accuracy"] = display["Accuracy"].map(f4)
-    display["Change"] = display["Change"].map(lambda v: f"{v:+.4f}")
+    display["Change (points)"] = display["Change (points)"].map(lambda v: f"{v * 100:+.2f}")
     add_table(doc, display, widths=[6.4, 2.4, 2.8, 2.8])
 
     add_figure(doc, "04_family_ablation.png", 14.5)
@@ -849,12 +851,13 @@ def section_four(doc: Document) -> None:
         "random columns are added. For every k we therefore also scored ten random "
         "subsets of the same size. The ranking beats the random subsets clearly at "
         f"k = 20 ({pts(gain20, True)} points) and k = 50 ({pts(gain50, True)}). At "
-        f"k = 100 the difference is {pts(gain100, True)} points, and at k = 200 and "
-        "k = 400 the random subsets are slightly ahead, within one standard "
-        "deviation of the random draws. The ranking is useful when only a few dozen "
-        "features can be kept; above about 100, almost any subset of that size works "
-        "equally well, and no subset of fewer than 561 features reaches the full "
-        "score.",
+        f"k = 100 the difference is {pts(gain100, True)} points. At k = 200 and "
+        f"k = 400 the random subsets are ahead by {pts(-curve.loc[200, 'gain_over_random'])} "
+        f"and {pts(-curve.loc[400, 'gain_over_random'])} points, about one and two "
+        "standard deviations of the random draws. The ranking is useful when only a "
+        "few dozen features can be kept; above about 100, a random subset of the same "
+        "size does as well, and neither curve reaches the full score below 561 "
+        "features.",
         lead="Selection curve with a random control.",
     )
 
@@ -866,10 +869,12 @@ def section_four(doc: Document) -> None:
     display = curve.reset_index()[
         ["k", "accuracy", "random_accuracy", "random_std", "gain_over_random"]
     ]
-    display.columns = ["k", "ANOVA", "Random (mean)", "Random (SD)", "Difference"]
+    display.columns = ["k", "ANOVA", "Random (mean)", "Random (SD)", "Difference (points)"]
     for column in ("ANOVA", "Random (mean)", "Random (SD)"):
         display[column] = display[column].map(f4)
-    display["Difference"] = display["Difference"].map(lambda v: f"{v:+.4f}")
+    display["Difference (points)"] = display["Difference (points)"].map(
+        lambda v: f"{v * 100:+.2f}"
+    )
     add_table(doc, display, widths=[1.8, 2.8, 3.0, 2.8, 2.8])
 
     add_figure(doc, "04_k_curve.png", 14.5)
@@ -892,7 +897,8 @@ def section_four(doc: Document) -> None:
         f"{int(pruned['n_features'].iloc[0])}, {int(pruned['n_features'].iloc[1])} and "
         f"{int(pruned['n_features'].iloc[2])} columns, and the accuracy differs from "
         f"the full set by at most {pts(spread)} points in either direction. About half of the "
-        "561 features can be removed this way without a measurable loss, which "
+        "561 features can be removed this way without a loss larger than the "
+        "differences between runs, which "
         "agrees with the random-subset result above.",
         lead="Redundancy.",
     )
@@ -940,6 +946,7 @@ def section_four(doc: Document) -> None:
 
 def section_five(doc: Document) -> None:
     comparison = load("02_model_comparison").set_index("model")
+    test_majority = load("01_class_balance")["test_share"].max()
     per_class = load("02_per_class")
     protocol = load("03_protocol_comparison")
     gap = load("03_protocol_gap").set_index("model")
@@ -957,7 +964,9 @@ def section_five(doc: Document) -> None:
     para(
         doc,
         f"Every model is trained on the {7352:,} official training windows and "
-        f"evaluated once on the {2947:,} test windows of the nine unseen volunteers. "
+        f"scored on the {2947:,} test windows of the nine unseen volunteers; no model "
+        "setting was chosen from these scores (the descriptive analyses of Section 4.2 "
+        "use the same split, see Section 6.2). "
         "All share the same pipeline: standardisation fitted on the training rows, "
         "an optional feature selector, then the classifier. The first configuration "
         "of each model is fixed in advance: logistic regression with C = 1, an RBF "
@@ -969,11 +978,13 @@ def section_five(doc: Document) -> None:
         "The hyper-parameters were then searched with a small grid on the training "
         "split only, using five folds grouped by volunteer, so the test volunteers "
         f"played no part in the choice. {T('tuning')} lists the selected values. The "
-        "grids hold at most six candidates per model, because each RBF fit on all "
-        "561 features takes seconds and the expected gains are smaller than the "
-        "differences between folds. The search improved the grouped cross-validation "
+        "grids are small, with at most six candidates per model, to keep the search "
+        "affordable. The search improved the grouped cross-validation "
         f"accuracy by at most {search_gain.max():.2f} points over the fixed "
-        "configuration, and for the SVM it kept the fixed configuration.",
+        "configuration, and for the SVM it kept the fixed configuration. Three "
+        "selected values lie at the edge of their grid (C = 0.1 for logistic "
+        "regression, k = 15 for k-NN and the largest smoothing for naive Bayes), so "
+        "a wider search could move them further.",
     )
 
     table_caption(
@@ -1003,8 +1014,9 @@ def section_five(doc: Document) -> None:
         f"by {abs(comparison.loc[best, 'macro_f1'] - comparison.loc[second, 'macro_f1']):.4f}. "
         f"The random forest follows at {f4(comparison.loc['random_forest', 'accuracy'])}, "
         f"k-NN at {f4(comparison.loc['knn', 'accuracy'])} and Gaussian naive Bayes at "
-        f"{f4(comparison.loc['naive_bayes', 'accuracy'])}. All are far above the "
-        f"majority-class baseline of 0.191.",
+        f"{f4(comparison.loc['naive_bayes', 'accuracy'])} ({F('accuracy')}). All are far "
+        f"above the majority-class baseline, which is {test_majority:.3f} on the test "
+        "split.",
     )
 
     table_caption(
@@ -1033,11 +1045,12 @@ def section_five(doc: Document) -> None:
     lr, svm = comparison.loc["logreg"], comparison.loc["svc"]
     para(
         doc,
-        "The timing columns add a second dimension. They were measured on one "
-        "machine and are only comparable within the table. Logistic regression "
+        "The table also reports training and prediction times. They come from single "
+        "runs on one machine, vary between runs by up to about 30% (compare "
+        f"{T('feature_sets')}), and are only comparable within a table. Logistic regression "
         f"trains in {seconds(lr['fit_seconds'])} s and predicts the whole test split "
         f"in {lr['predict_seconds']:.3f} s; the SVM needs {seconds(svm['fit_seconds'])} s "
-        f"and {svm['predict_seconds']:.2f} s, because every prediction is computed "
+        f"and {svm['predict_seconds']:.3f} s, because every prediction is computed "
         "against its support vectors. k-NN has almost no training cost but the "
         "slowest prediction after the SVM, since it compares each test window with "
         "all training windows.",
@@ -1045,8 +1058,8 @@ def section_five(doc: Document) -> None:
 
     para(
         doc,
-        f"{T('per_class')} gives the recall of every activity and shows where the "
-        "errors are.",
+        f"{T('per_class')} gives the recall of every activity, and {F('confusion')} "
+        "shows which classes the SVM confuses.",
     )
     table_caption(doc, f"{T('per_class')}. Recall per activity on the official test split.")
     pivot = per_class.pivot(index="activity", columns="model", values="recall")
@@ -1103,8 +1116,9 @@ def section_five(doc: Document) -> None:
         "The SVM is unchanged because the search selected its fixed configuration. "
         "Differences of this size are smaller than the variation between "
         "cross-validation folds (Section 5.5), so tuning does not change the "
-        "ranking of the models, and the SVM keeps the highest test accuracy in both "
-        "configurations.",
+        "ranking of the models: the SVM shares the highest test accuracy with "
+        "logistic regression in the fixed configuration and has the highest after "
+        "tuning.",
     )
 
     table_caption(
@@ -1137,9 +1151,11 @@ def section_five(doc: Document) -> None:
         f"{T('feature_sets')} and {F('feature_sets')} compare each tuned model on "
         "three inputs: all 561 features, the "
         f"{size} columns left by correlation pruning at 0.95, and the {size} columns "
-        "with the highest ANOVA scores. The 0.95 threshold was fixed before these "
-        "runs, and the ANOVA subset is given the same size so that the two selected "
-        "inputs differ only in how the columns were chosen. Both selectors are "
+        "with the highest ANOVA scores. We use 0.95, a common threshold that the "
+        f"audit in Section 4.1 also reports; {T('redundancy')} shows that 0.99 and 0.90 "
+        "give similar SVM accuracy, so the comparison does not hinge on this choice. "
+        "The ANOVA subset is given the same size so that the two selected inputs "
+        "differ only in how the columns were chosen. Both selectors are "
         "pipeline steps fitted on the training rows.",
     )
     para(
@@ -1150,9 +1166,9 @@ def section_five(doc: Document) -> None:
         f"{predict.loc['svc', 'all']:.2f} s to {predict.loc['svc', 'pruned']:.2f} s, "
         "while the ANOVA subset of the same size loses "
         f"{(wide.loc['svc', 'all'] - wide.loc['svc', 'anova']) * 100:.2f} points. The "
-        f"random forest gains {rf_gain:.2f} points from pruning, which fits the way "
-        "it works: when many columns are near-copies, the random feature subsets "
-        "drawn at each split are dominated by the same information. k-NN and naive "
+        f"random forest gains {rf_gain:.2f} points from pruning, possibly because "
+        "near-copies otherwise dominate the random feature subsets drawn at each "
+        "split. k-NN and naive "
         "Bayes do better with the ANOVA subset than with the pruned one, and "
         "logistic regression loses less than half a point with either. For the "
         "recommended model, the SVM, the pruned set of "
@@ -1232,16 +1248,17 @@ def section_five(doc: Document) -> None:
         "average, and the size of the gap depends on the model: "
         f"{gap.loc['knn', 'gap_points']:.1f} points for k-NN, "
         f"{gap.loc['svc', 'gap_points']:.1f} for the SVM and "
-        f"{gap.loc['logreg', 'gap_points']:.1f} for logistic regression. The order "
-        "makes sense. k-NN predicts from the closest stored windows, and with "
-        "shuffled folds these are often the same person's neighbouring windows. A "
-        "regularised linear boundary depends least on individual training points. "
+        f"{gap.loc['logreg', 'gap_points']:.1f} for logistic regression. k-NN "
+        "predicts from the closest stored windows, and with shuffled folds these are "
+        "often the same person's neighbouring windows; a regularised linear boundary "
+        "plausibly depends less on individual training points. "
         "With grouped folds the fold-to-fold standard deviation is "
         f"{stds.min() * 100:.1f} to {stds.max() * 100:.1f} points for the four "
         "stronger models, which is the scale of uncertainty any comparison on this "
-        "dataset has to respect. The gap we measure with classical models is of the "
-        "same order as the four-point difference Xie et al. report for a deep network "
-        "[@xie].",
+        "dataset has to respect. The gap we measure with classical models is of a "
+        "similar size to the four-point difference Xie et al. report for a deep "
+        "network [@xie], although their comparison (a split over windows against the "
+        "official split) is not the same as ours.",
     )
 
 
@@ -1336,13 +1353,14 @@ def section_weka(doc: Document) -> None:
         "subset is still well chosen: with the 50 best ANOVA features the scikit-learn "
         f"SVM reached {f4(curve.loc[50, 'accuracy'])} (Section 4.2), "
         f"{(acc.loc['svc', 'cfs'] - curve.loc[50, 'accuracy']) * 100:.1f} points below "
-        "the CFS subset, which fits the way CFS works: unlike a ranking, it also "
-        "penalises features that repeat each other. "
+        "the CFS subset. This is consistent with the way CFS works, since unlike a "
+        "ranking it also penalises features that repeat each other, although the two "
+        "results come from different libraries. "
         "The reduced input also removes the numerical problem of Gaussian naive "
         f"Bayes, which classifies every window and reaches {f4(acc.loc['naive_bayes', 'cfs'])} "
-        "on the CFS features. For deployment the trade-off is clear: about a tenth of "
-        "the features, training in seconds, and a loss of about four points for the "
-        "strongest models.",
+        "on the CFS features. CFS is therefore the option when the input must be very "
+        "small: about a tenth of the features at a cost of about four points, against "
+        "0.17 points for the 276 pruned features of Section 5.4.",
     )
 
 
@@ -1372,8 +1390,9 @@ def section_six(doc: Document) -> None:
     para(
         doc,
         "The most suitable algorithms for this problem are the RBF support vector "
-        "machine and logistic regression. The SVM has the highest test accuracy in "
-        f"both configurations ({f4(svm['accuracy'])}), and it is the model used in "
+        "machine and logistic regression. The SVM has the highest test accuracy "
+        f"({f4(svm['accuracy'])}, shared with logistic regression in the fixed "
+        "configuration), and it is the model used in "
         "the demonstration. Logistic regression matches it in the fixed "
         f"configuration ({f4(lr['accuracy'])}), is "
         f"{lead_points:.1f} point{'' if round(lead_points, 1) == 1.0 else 's'} ahead "
@@ -1395,25 +1414,25 @@ def section_six(doc: Document) -> None:
         doc,
         "Our results agree with the literature. On the same 2,947 test windows, "
         "Anguita et al. [@anguita] report 96% with a tuned Gaussian-kernel SVM; our "
-        f"{pct(svm['accuracy'])} with a lightly tuned RBF SVM is within one point of "
+        f"{pct(svm['accuracy'])} with an RBF SVM is within one point of "
         "that. The deep models of Xie et al. [@xie] and Zhang et al. [@zhang], which learn "
         "from the raw signals, report 94.01% and 93.7% on the same split. On this "
-        "dataset, classical classifiers on the published features are therefore as "
-        "accurate as recent deep architectures under a subject-independent "
-        "evaluation, and slightly ahead of the two cited here. The protocol experiment explains why higher numbers appear in "
-        f"the literature: mixing volunteers across folds adds {gap['gap_points'].mean():.1f} "
-        "points on our data and four points for the model of Xie et al.",
+        "dataset, classical classifiers on the published features are therefore "
+        "comparable to the two recent deep models cited here; their training "
+        "protocols differ from ours, so this comparison is indicative. The protocol "
+        "experiment offers one reason why higher numbers appear in the literature: "
+        f"mixing volunteers across folds adds {gap['gap_points'].mean():.1f} points on "
+        "our data, and Xie et al. report four points for their model.",
     )
     para(
         doc,
         "The feature-selection study shows that the 561 features are highly "
-        "redundant. Correlation pruning removes about half of them with no "
-        "measurable loss, and above roughly 100 features a random subset is as "
+        "redundant. Correlation pruning removes about half of them with a change "
+        "smaller than the differences between runs, and above roughly 100 features a random subset is as "
         "accurate as the ANOVA ranking. The ranking pays off only when very few "
         f"features can be kept: at k = 20 it beats random subsets by "
-        f"{curve.loc[20, 'gain_over_random'] * 100:.1f} points. Without the random "
-        "control, the rising accuracy curve could easily have been read as evidence "
-        "that the ranking matters at every size.",
+        f"{curve.loc[20, 'gain_over_random'] * 100:.1f} points. The random control is "
+        "what shows this; the selection curve alone rises at every size.",
     )
 
     heading(doc, "6.2 Limitations and problems encountered", 2)
@@ -1423,7 +1442,7 @@ def section_six(doc: Document) -> None:
         "results transfer; a phone in a pocket or a watch on the wrist would produce "
         "different signals. The test score is a single estimate from nine people. A "
         f"binomial interval for {pct(svm['accuracy'])} on {n_test:,} windows would be "
-        f"about ±{half_width * 100:.1f} points, but the windows overlap and come from "
+        f"about ±{half_width * 100:.2f} points, but the windows overlap and come from "
         "only nine volunteers, so the real uncertainty is larger. The grouped "
         f"cross-validation spread of {stds.min():.1f} to {stds.max():.1f} points is the "
         "better guide, and "
@@ -1434,8 +1453,9 @@ def section_six(doc: Document) -> None:
         doc,
         "The feature-selection curves, the family ablation and the redundancy "
         "results are scored on the official test split. They describe how accuracy "
-        "responds to the input, and no configuration was chosen from them: the "
-        "comparison in Section 5.4 uses a threshold fixed in advance. A stricter "
+        "responds to the input, and no model setting was chosen from them; the "
+        "pruning threshold of Section 5.4 is a common default, and the other "
+        "thresholds give similar results. A stricter "
         "design would repeat the curves inside grouped cross-validation on the "
         "training split.",
     )
@@ -1467,9 +1487,9 @@ def section_six(doc: Document) -> None:
         "the training times by more than an order of magnitude; all times in this "
         "report were measured again on an otherwise idle machine. Finally, WEKA's "
         f"Gaussian naive Bayes left {pct(gaussian['unclassified'], 0)} of the test "
-        "windows unclassified: several features are almost constant within the "
-        "static postures, their estimated variances collapse, and the class "
-        "probabilities become numerically undefined. scikit-learn avoids this by "
+        "windows unclassified, most probably because several features are almost "
+        "constant within the static postures, so their estimated variances collapse "
+        "and the class probabilities become numerically undefined. scikit-learn avoids this by "
         "adding a small variance to every feature; in WEKA, supervised "
         "discretisation solves it (Section 5.6).",
     )
@@ -1500,8 +1520,8 @@ def section_six(doc: Document) -> None:
         f"highly redundant; with {size} correlation-pruned features the SVM reaches "
         f"{f4(svm_pruned)}, and the ANOVA ranking beats random selection only when "
         "very few features are kept. The remaining errors lie between sitting and "
-        "standing and between the walking classes, which a single waist-mounted "
-        "sensor cannot fully separate.",
+        "standing and between the walking classes, which these features do not "
+        "fully separate.",
     )
 
 
@@ -1515,7 +1535,7 @@ def build_contributions(doc: Document) -> None:
     para(
         doc,
         "The work was divided as planned in the project proposal; each member led "
-        "one part of the data mining process.",
+        f"one part of the data mining process (Table {len(TABLE_ORDER) + 1}).",
     )
     table_caption(doc, f"Table {len(TABLE_ORDER) + 1}. Responsibilities of the team members.")
     add_table(
