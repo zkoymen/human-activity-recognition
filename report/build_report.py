@@ -213,7 +213,7 @@ def table_caption(doc: Document, text: str) -> None:
     run.italic = True
 
 
-def add_table(doc: Document, frame: pd.DataFrame, widths=None) -> None:
+def add_table(doc: Document, frame: pd.DataFrame, widths=None, left=()) -> None:
     """Insert a DataFrame as a bordered table with 12 pt text."""
     table = doc.add_table(rows=1, cols=len(frame.columns))
     table.style = "Table Grid"
@@ -233,7 +233,9 @@ def add_table(doc: Document, frame: pd.DataFrame, widths=None) -> None:
             cells[index].text = ""
             run = cells[index].paragraphs[0].add_run(str(value))
             run.font.size = Pt(12)
-            cells[index].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+            cells[index].paragraphs[0].alignment = (
+                WD_ALIGN_PARAGRAPH.LEFT if index in left else WD_ALIGN_PARAGRAPH.CENTER
+            )
             cells[index].paragraphs[0].paragraph_format.line_spacing = 1.0
 
     if widths:
@@ -1480,6 +1482,29 @@ def section_six(doc: Document) -> None:
     )
 
 
+def build_contributions(doc: Document) -> None:
+    """Who was responsible for what, as divided in the project proposal."""
+    rows = META.get("contributions")
+    if not rows:
+        return
+    doc.add_page_break()
+    heading(doc, "Team Contributions")
+    para(
+        doc,
+        "The work was divided as planned in the project proposal; each member led "
+        "one part of the data mining process.",
+    )
+    table_caption(doc, f"Table {len(TABLE_ORDER) + 1}. Responsibilities of the team members.")
+    add_table(
+        doc,
+        pd.DataFrame(rows, columns=["Member", "Responsibility"]),
+        widths=[4.2, 11.8],
+        left=(0, 1),
+    )
+    if META.get("contributions_note"):
+        para(doc, META["contributions_note"])
+
+
 def build_references(doc: Document) -> None:
     heading(doc, "References")
     for index, reference in enumerate(REFERENCES, start=1):
@@ -1505,6 +1530,7 @@ def build(out_path: Path = OUTPUT) -> Path:
     section_five(doc)
     section_weka(doc)
     section_six(doc)
+    build_contributions(doc)
     build_references(doc)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

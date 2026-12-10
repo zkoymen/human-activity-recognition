@@ -16,5 +16,16 @@
       "00000000",
       "Student Two"
     ]
-  ]
+  ],
+  "contributions": [
+    [
+      "Student One",
+      "Area of responsibility."
+    ],
+    [
+      "Student Two",
+      "Area of responsibility."
+    ]
+  ],
+  "contributions_note": "All members took part in interpreting the results and in reviewing the report."
 }
