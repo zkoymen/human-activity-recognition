@@ -536,8 +536,8 @@ def section_two(doc: Document) -> None:
         "the features and is fitted by minimising the cross-entropy with an L2 "
         "penalty. It assumes that the classes can be separated by linear boundaries "
         "in the 561-dimensional space. The features are engineered summaries of the "
-        "motion, so this is plausible, and the coefficients can be read as feature "
-        "weights.",
+        "motion, which suits a linear model, and the coefficients can be read as "
+        "feature weights.",
         lead="Logistic regression",
     )
     para(
@@ -1166,9 +1166,7 @@ def section_five(doc: Document) -> None:
         f"{predict.loc['svc', 'all']:.2f} s to {predict.loc['svc', 'pruned']:.2f} s, "
         "while the ANOVA subset of the same size loses "
         f"{(wide.loc['svc', 'all'] - wide.loc['svc', 'anova']) * 100:.2f} points. The "
-        f"random forest gains {rf_gain:.2f} points from pruning, possibly because "
-        "near-copies otherwise dominate the random feature subsets drawn at each "
-        "split. k-NN and naive "
+        f"random forest gains {rf_gain:.2f} points from pruning. k-NN and naive "
         "Bayes do better with the ANOVA subset than with the pruned one, and "
         "logistic regression loses less than half a point with either. For the "
         "recommended model, the SVM, the pruned set of "
@@ -1250,8 +1248,7 @@ def section_five(doc: Document) -> None:
         f"{gap.loc['svc', 'gap_points']:.1f} for the SVM and "
         f"{gap.loc['logreg', 'gap_points']:.1f} for logistic regression. k-NN "
         "predicts from the closest stored windows, and with shuffled folds these are "
-        "often the same person's neighbouring windows; a regularised linear boundary "
-        "plausibly depends less on individual training points. "
+        "often the same person's neighbouring windows. "
         "With grouped folds the fold-to-fold standard deviation is "
         f"{stds.min() * 100:.1f} to {stds.max() * 100:.1f} points for the four "
         "stronger models, which is the scale of uncertainty any comparison on this "
@@ -1264,6 +1261,9 @@ def section_five(doc: Document) -> None:
 
 def section_weka(doc: Document) -> None:
     weka = load("07_weka_crosscheck")
+    versus = load("07_cfs_vs_anova").set_index("selector")
+    flat = load("07_near_constant_features").set_index("activity")["near_constant_features"]
+    any_flat, kept_flat = int(flat["any"]), int(flat["kept_by_cfs"])
     python = load("02_model_comparison").set_index("model")
     cfs_size = int(weka.loc[weka["feature_set"] == "cfs", "n_features"].iloc[0])
     acc = weka.pivot(index="model", columns="feature_set", values="accuracy")
@@ -1349,16 +1349,15 @@ def section_weka(doc: Document) -> None:
         f"CfsSubsetEval is much more aggressive than correlation pruning: it keeps "
         f"{cfs_size} features instead of 276, and the cost is larger. The SVM drops "
         f"from {f4(acc.loc['svc', 'all'])} to {f4(acc.loc['svc', 'cfs'])} and "
-        f"logistic regression to {f4(acc.loc['logreg', 'cfs'])}. At this size the "
-        "subset is still well chosen: with the 50 best ANOVA features the scikit-learn "
-        f"SVM reached {f4(curve.loc[50, 'accuracy'])} (Section 4.2), "
-        f"{(acc.loc['svc', 'cfs'] - curve.loc[50, 'accuracy']) * 100:.1f} points below "
-        "the CFS subset. This is consistent with the way CFS works, since unlike a "
-        "ranking it also penalises features that repeat each other, although the two "
-        "results come from different libraries. "
-        "The reduced input also removes the numerical problem of Gaussian naive "
-        f"Bayes, which classifies every window and reaches {f4(acc.loc['naive_bayes', 'cfs'])} "
-        "on the CFS features. CFS is therefore the option when the input must be very "
+        f"logistic regression to {f4(acc.loc['logreg', 'cfs'])}. For the same size, "
+        "however, CFS chooses better columns than the ANOVA ranking: with the same "
+        f"scikit-learn SVM, the {cfs_size} CFS columns reach {f4(versus.loc['cfs', 'svm_accuracy'])} "
+        f"and the {cfs_size} best ANOVA columns {f4(versus.loc['anova', 'svm_accuracy'])}, "
+        f"a difference of {(versus.loc['cfs', 'svm_accuracy'] - versus.loc['anova', 'svm_accuracy']) * 100:.1f} "
+        "points. Unlike a ranking, CFS also penalises features that repeat each other. "
+        f"The CFS subset keeps only {kept_flat} of the {any_flat} features that are almost "
+        "constant within one activity (Section 6.2), and on it WEKA's Gaussian naive "
+        f"Bayes classifies every window and reaches {f4(acc.loc['naive_bayes', 'cfs'])}. CFS is therefore the option when the input must be very "
         "small: about a tenth of the features at a cost of about four points, against "
         "0.17 points for the 276 pruned features of Section 5.4.",
     )
@@ -1417,10 +1416,11 @@ def section_six(doc: Document) -> None:
         f"{pct(svm['accuracy'])} with an RBF SVM is within one point of "
         "that. The deep models of Xie et al. [@xie] and Zhang et al. [@zhang], which learn "
         "from the raw signals, report 94.01% and 93.7% on the same split. On this "
-        "dataset, classical classifiers on the published features are therefore "
-        "comparable to the two recent deep models cited here; their training "
-        "protocols differ from ours, so this comparison is indicative. The protocol "
-        "experiment offers one reason why higher numbers appear in the literature: "
+        "dataset, classical classifiers on the published features therefore reach "
+        "the same level as the two recent deep models cited here; their training "
+        "protocols differ from ours, so the comparison is about the level, not about "
+        "differences of one or two points. The protocol experiment shows one "
+        "reason why higher numbers appear in the literature: "
         f"mixing volunteers across folds adds {gap['gap_points'].mean():.1f} points on "
         "our data, and Xie et al. report four points for their model.",
     )
@@ -1476,6 +1476,7 @@ def section_six(doc: Document) -> None:
 
     weka = load("07_weka_crosscheck")
     gaussian = weka[(weka["model"] == "naive_bayes") & (weka["feature_set"] == "all")].iloc[0]
+    flat_counts = load("07_near_constant_features").set_index("activity")["near_constant_features"]
     para(
         doc,
         "Four practical problems came up during the work. The feature matrices of "
@@ -1487,11 +1488,15 @@ def section_six(doc: Document) -> None:
         "the training times by more than an order of magnitude; all times in this "
         "report were measured again on an otherwise idle machine. Finally, WEKA's "
         f"Gaussian naive Bayes left {pct(gaussian['unclassified'], 0)} of the test "
-        "windows unclassified, most probably because several features are almost "
-        "constant within the static postures, so their estimated variances collapse "
-        "and the class probabilities become numerically undefined. scikit-learn avoids this by "
-        "adding a small variance to every feature; in WEKA, supervised "
-        "discretisation solves it (Section 5.6).",
+        f"windows unclassified. On the training rows, {flat_counts['SITTING']} features "
+        f"are almost constant (standard deviation below 0.001) within sitting and "
+        f"{flat_counts['STANDING']} within standing, against none within the walking "
+        "classes; a Gaussian fitted to such a feature is so narrow that the class "
+        "probabilities of a new window collapse. Three results confirm this: "
+        "scikit-learn, which adds a small variance to every feature, classifies every "
+        f"window; WEKA's supervised discretisation removes the problem; and on the CFS "
+        f"subset, which keeps {flat_counts['kept_by_cfs']} of these {flat_counts['any']} "
+        "features, WEKA's Gaussian version classifies every window too (Section 5.6).",
     )
 
     heading(doc, "6.3 Future work", 2)

@@ -211,6 +211,55 @@ def main() -> None:
                   f"({seconds:.0f}s)", flush=True)
 
     save_table(pd.DataFrame(rows), "07_weka_crosscheck")
+    followup_tables()
+
+
+def followup_tables() -> None:
+    """Two checks on the WEKA results, computed with scikit-learn.
+
+    * The CFS columns against the ANOVA top-k of the same size, both with the
+      same scikit-learn SVM, so that the selectors are compared in one library.
+    * Features that are almost constant inside one activity (standard deviation
+      below 0.001 on the training rows): the variance estimates of a Gaussian
+      naive Bayes break down on them.
+    """
+    from sklearn.feature_selection import SelectKBest, f_classif
+    from sklearn.metrics import accuracy_score
+
+    from src.models import make_model
+
+    data = load_all()
+    train, test = data["train"], data["test"]
+    X, y = train.X.to_numpy(), train.y.to_numpy()
+    X_test, y_test = test.X.to_numpy(), test.y.to_numpy()
+
+    chosen = pd.read_csv(REPORT_DIR / "cfs_selected_attributes.csv")["attribute"]
+    cfs = np.array([int(name.split("_")[0][1:]) - 1 for name in chosen])
+    anova = np.where(SelectKBest(f_classif, k=len(cfs)).fit(X, y).get_support())[0]
+
+    def svm_accuracy(columns: np.ndarray) -> float:
+        model = make_model("svc").fit(X[:, columns], y)
+        return float(accuracy_score(y_test, model.predict(X_test[:, columns])))
+
+    save_table(
+        pd.DataFrame(
+            [
+                {"selector": "cfs", "n_features": len(cfs), "svm_accuracy": svm_accuracy(cfs)},
+                {"selector": "anova", "n_features": len(anova), "svm_accuracy": svm_accuracy(anova)},
+            ]
+        ),
+        "07_cfs_vs_anova",
+    )
+
+    near_constant = np.zeros(X.shape[1], dtype=bool)
+    rows = []
+    for code, activity in enumerate(ACTIVITIES, start=1):
+        flat = X[y == code].std(axis=0) < 1e-3
+        near_constant |= flat
+        rows.append({"activity": activity, "near_constant_features": int(flat.sum())})
+    rows.append({"activity": "any", "near_constant_features": int(near_constant.sum())})
+    rows.append({"activity": "kept_by_cfs", "near_constant_features": int(near_constant[cfs].sum())})
+    save_table(pd.DataFrame(rows), "07_near_constant_features")
 
 
 if __name__ == "__main__":
